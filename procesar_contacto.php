@@ -18,6 +18,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+if (!verify_csrf()) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Token de seguridad inválido. Recargue la página e intente nuevamente.'
+    ]);
+    exit;
+}
+
+if (!rate_limit_allow('contacto', 5, 3600)) {
+    echo json_encode([
+        'success' => false,
+        'message' => 'Has enviado demasiados mensajes. Intenta nuevamente en una hora.'
+    ]);
+    exit;
+}
+
 // Obtener y sanitizar entradas
 $nombre = isset($_POST['nombre']) ? sanitize($_POST['nombre']) : '';
 $email = isset($_POST['email']) ? filter_var(trim($_POST['email']), FILTER_SANITIZE_EMAIL) : '';
@@ -42,6 +58,8 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 try {
+    $pdo = get_pdo();
+
     // 1. Guardar en la Base de Datos (con columna servicio)
     $stmt = $pdo->prepare("INSERT INTO mensajes_contacto (nombre, email, servicio, mensaje) VALUES (:nombre, :email, :servicio, :mensaje)");
     $stmt->execute([

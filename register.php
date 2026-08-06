@@ -17,6 +17,8 @@ $success = '';
 
 // Procesar el formulario cuando se envía
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+
     $nombre = sanitize($_POST['nombre'] ?? '');
     $email = filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL);
     $usuario = sanitize($_POST['usuario'] ?? '');
@@ -30,16 +32,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'El correo electrónico ingresado no es válido.';
     } elseif ($password !== $password_confirm) {
         $error = 'Las contraseñas no coinciden.';
-    } elseif (strlen($password) < 6) {
-        $error = 'La contraseña debe tener al menos 6 caracteres.';
+    } elseif (strlen($password) < PASSWORD_MIN_LENGTH) {
+        $error = 'La contraseña debe tener al menos ' . PASSWORD_MIN_LENGTH . ' caracteres.';
     } else {
         try {
+            $pdo = get_pdo();
             // Verificar si el usuario o email ya existe
             $stmt = $pdo->prepare("SELECT id FROM usuarios WHERE usuario = :usuario OR email = :email");
             $stmt->execute([':usuario' => $usuario, ':email' => $email]);
             
             if ($stmt->fetch()) {
-                $error = 'El nombre de usuario o correo electrónico ya está registrado.';
+                $error = 'No se pudo completar el registro. Verifique los datos e intente nuevamente.';
             } else {
                 // Registrar el usuario en la BD (rol por defecto: cliente)
                 $password_hash = password_hash($password, PASSWORD_BCRYPT);
@@ -72,9 +75,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro - Soluciones Informática JD</title>
     <!-- Fuentes Google -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome para iconos -->
-    <link rel="stylesheet" href="font-awesome.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Estilos específicos y globales -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -83,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="auth-card">
             <div class="auth-header">
                 <a href="index.php" class="auth-logo">
-                    <img src="favicon_1.ico" alt="Logo">
+                    <img src="logo_jd.png" alt="Logo">
                     <span>SOLUCIONES JD</span>
                 </a>
                 <h2>Crear una Cuenta</h2>
@@ -92,44 +95,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <?php if (!empty($error)): ?>
                 <div class="alert alert-danger">
-                    <i class="fa fa-exclamation-circle"></i> <?php echo $error; ?>
+                    <i class="fa-solid fa-circle-exclamation"></i> <?php echo $error; ?>
                 </div>
             <?php endif; ?>
 
             <form action="register.php" method="POST" class="auth-form">
+                <?php echo csrf_field(); ?>
                 <div class="form-group">
-                    <label for="nombre"><i class="fa fa-user"></i> Nombre Completo</label>
-                    <input type="text" id="nombre" name="nombre" placeholder="Ej. José Daniel Portillo" value="<?php echo isset($nombre) ? $nombre : ''; ?>" required>
+                    <label for="nombre"><i class="fa-solid fa-user"></i> Nombre Completo</label>
+                    <input type="text" id="nombre" name="nombre" placeholder="Ej. José Daniel Portillo" value="<?php echo isset($nombre) ? e($nombre) : ''; ?>" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="email"><i class="fa fa-envelope"></i> Correo Electrónico</label>
-                    <input type="email" id="email" name="email" placeholder="Ej. cliente@correo.com" value="<?php echo isset($email) ? $email : ''; ?>" required>
+                    <label for="email"><i class="fa-solid fa-envelope"></i> Correo Electrónico</label>
+                    <input type="email" id="email" name="email" placeholder="Ej. cliente@correo.com" value="<?php echo isset($email) ? e($email) : ''; ?>" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="usuario"><i class="fa fa-id-badge"></i> Nombre de Usuario</label>
-                    <input type="text" id="usuario" name="usuario" placeholder="Ej. jose_portillo" value="<?php echo isset($usuario) ? $usuario : ''; ?>" required>
+                    <label for="usuario"><i class="fa-solid fa-id-badge"></i> Nombre de Usuario</label>
+                    <input type="text" id="usuario" name="usuario" placeholder="Ej. jose_portillo" value="<?php echo isset($usuario) ? e($usuario) : ''; ?>" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="password"><i class="fa fa-lock"></i> Contraseña</label>
-                    <input type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" required>
+                    <label for="password"><i class="fa-solid fa-lock"></i> Contraseña</label>
+                    <input type="password" id="password" name="password" placeholder="Mínimo <?php echo PASSWORD_MIN_LENGTH; ?> caracteres" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="password_confirm"><i class="fa fa-lock"></i> Confirmar Contraseña</label>
+                    <label for="password_confirm"><i class="fa-solid fa-lock"></i> Confirmar Contraseña</label>
                     <input type="password" id="password_confirm" name="password_confirm" placeholder="Repite tu contraseña" required>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">
-                    Registrarse <i class="fa fa-user-plus"></i>
+                    Registrarse <i class="fa-solid fa-user-plus"></i>
                 </button>
             </form>
 
             <div class="auth-footer">
                 <p>¿Ya tienes una cuenta? <a href="login.php">Inicia Sesión</a></p>
-                <a href="index.php" class="back-link"><i class="fa fa-arrow-left"></i> Volver al Inicio</a>
+                <a href="index.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Volver al Inicio</a>
             </div>
         </div>
     </div>

@@ -9,12 +9,15 @@ require_once __DIR__ . '/config.php';
 // Requerir que el usuario sea administrador
 requireAdmin();
 
+$pdo = get_pdo();
 $nombre_admin = $_SESSION['usuario_nombre'];
 $error = '';
 $success = '';
 
 // Procesar actualización del estado de un ticket
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'actualizar_estado') {
+    require_csrf();
+
     $ticket_id = filter_var($_POST['ticket_id'] ?? 0, FILTER_VALIDATE_INT);
     $nuevo_estado = sanitize($_POST['estado'] ?? '');
 
@@ -39,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
 // Procesar actualización del estado de servicios de un cliente
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'actualizar_estado_servicio') {
+    require_csrf();
+
     $cliente_id = filter_var($_POST['cliente_id'] ?? 0, FILTER_VALIDATE_INT);
     $estado_respaldo = sanitize($_POST['estado_respaldo'] ?? 'pendiente');
     $estado_seguridad = sanitize($_POST['estado_seguridad'] ?? 'pendiente');
@@ -127,9 +132,9 @@ $mensajes_count = count($mensajes);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Administración - Soluciones Informática JD</title>
     <!-- Fuentes Google -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome para iconos -->
-    <link rel="stylesheet" href="font-awesome.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Estilos específicos y globales -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -137,13 +142,13 @@ $mensajes_count = count($mensajes);
     <header class="dashboard-nav">
         <div class="nav-container">
             <a href="index.php" class="nav-logo">
-                <img src="favicon_1.ico" alt="Logo">
+                <img src="logo_jd.png" alt="Logo">
                 <span>SOLUCIONES JD (ADMIN)</span>
             </a>
             <div class="user-menu">
-                <span><i class="fa fa-user-shield"></i> Administrador: <?php echo htmlspecialchars($nombre_admin); ?></span>
+                <span><i class="fa-solid fa-user-shield"></i> Administrador: <?php echo htmlspecialchars($nombre_admin); ?></span>
                 <span class="user-role-badge badge-admin">Admin</span>
-                <a href="logout.php" class="btn btn-outline btn-sm"><i class="fa fa-sign-out"></i> Cerrar Sesión</a>
+                <a href="logout.php" class="btn btn-outline btn-sm"><i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión</a>
             </div>
         </div>
     </header>
@@ -158,7 +163,7 @@ $mensajes_count = count($mensajes);
         <section class="dashboard-stats-grid">
             <div class="stat-card">
                 <div class="stat-icon icon-blue">
-                    <i class="fa fa-ticket"></i>
+                    <i class="fa-solid fa-ticket"></i>
                 </div>
                 <div class="stat-details">
                     <h3>Tickets Activos</h3>
@@ -169,7 +174,7 @@ $mensajes_count = count($mensajes);
 
             <div class="stat-card">
                 <div class="stat-icon icon-green">
-                    <i class="fa fa-envelope-o"></i>
+                    <i class="fa-solid fa-envelope"></i>
                 </div>
                 <div class="stat-details">
                     <h3>Mensajes de Contacto</h3>
@@ -181,13 +186,13 @@ $mensajes_count = count($mensajes);
 
         <?php if (!empty($success)): ?>
             <div class="alert alert-success" style="margin-bottom: 20px;">
-                <i class="fa fa-check-circle"></i> <?php echo $success; ?>
+                <i class="fa-solid fa-circle-check"></i> <?php echo $success; ?>
             </div>
         <?php endif; ?>
 
         <?php if (!empty($error)): ?>
             <div class="alert alert-danger" style="margin-bottom: 20px;">
-                <i class="fa fa-exclamation-circle"></i> <?php echo $error; ?>
+                <i class="fa-solid fa-circle-exclamation"></i> <?php echo $error; ?>
             </div>
         <?php endif; ?>
 
@@ -202,7 +207,7 @@ $mensajes_count = count($mensajes);
 
                 <?php if (empty($clientes_servicios)): ?>
                     <div class="empty-state">
-                        <i class="fa fa-users"></i>
+                        <i class="fa-solid fa-users"></i>
                         <p>No hay clientes registrados en el sistema actualmente.</p>
                     </div>
                 <?php else: ?>
@@ -221,6 +226,7 @@ $mensajes_count = count($mensajes);
                                     <tr>
                                         <td>
                                             <form id="form_cli_<?php echo $cli['id']; ?>" action="admin.php" method="POST">
+                                                <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="actualizar_estado_servicio">
                                                 <input type="hidden" name="cliente_id" value="<?php echo $cli['id']; ?>">
                                             </form>
@@ -243,7 +249,7 @@ $mensajes_count = count($mensajes);
                                         </td>
                                         <td>
                                             <button type="submit" form="form_cli_<?php echo $cli['id']; ?>" class="btn btn-primary btn-sm">
-                                                <i class="fa fa-save"></i> Guardar
+                                                <i class="fa-solid fa-floppy-disk"></i> Guardar
                                             </button>
                                         </td>
                                     </tr>
@@ -262,7 +268,7 @@ $mensajes_count = count($mensajes);
 
                 <?php if (empty($tickets)): ?>
                     <div class="empty-state">
-                        <i class="fa fa-check-square-o"></i>
+                        <i class="fa-solid fa-square-check"></i>
                         <p>No se registran tickets de soporte técnico de clientes.</p>
                     </div>
                 <?php else: ?>
@@ -319,6 +325,7 @@ $mensajes_count = count($mensajes);
                                         </td>
                                         <td>
                                             <form action="admin.php" method="POST" class="admin-state-form">
+                                                <?php echo csrf_field(); ?>
                                                 <input type="hidden" name="action" value="actualizar_estado">
                                                 <input type="hidden" name="ticket_id" value="<?php echo $ticket['id']; ?>">
                                                 <select name="estado" onchange="this.form.submit()">
@@ -345,7 +352,7 @@ $mensajes_count = count($mensajes);
 
                 <?php if (empty($mensajes)): ?>
                     <div class="empty-state">
-                        <i class="fa fa-envelope-open-o"></i>
+                        <i class="fa-solid fa-envelope-open-text"></i>
                         <p>No se registran mensajes de contacto recibidos en el sitio web.</p>
                     </div>
                 <?php else: ?>
@@ -373,7 +380,7 @@ $mensajes_count = count($mensajes);
                                         <td><?php echo date('d/m/Y H:i', strtotime($msg['creado_at'])); ?></td>
                                         <td>
                                             <a href="mailto:<?php echo htmlspecialchars($msg['email']); ?>?subject=RE: Consulta Soluciones Informática JD" class="btn btn-primary btn-sm">
-                                                Responder <i class="fa fa-reply"></i>
+                                                Responder <i class="fa-solid fa-reply"></i>
                                             </a>
                                         </td>
                                     </tr>

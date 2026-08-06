@@ -269,6 +269,7 @@ require_once __DIR__ . '/config.php';
         <!-- Contact Form -->
         <div class="contact-form">
           <form id="auditForm" action="procesar_contacto.php" method="POST">
+            <?php echo csrf_field(); ?>
             <div class="form-group">
               <label for="formName" class="form-label">Nombre Completo / Empresa</label>
               <input type="text" id="formName" name="nombre" class="form-input" placeholder="Ej. Carlos Gómez - Empresa X" required>
